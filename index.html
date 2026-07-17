@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>원터치 마작 점수 계산기 (라이트)</title>
+    <style>
+        :root {
+            --bg: #f4f5f7;
+            --card: #ffffff;
+            --accent: #27ae60;
+            --text: #2c3e50;
+            --muted: #7f8c8d;
+            --border: #e2e5e9;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            user-select: none;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 420px;
+            background-color: var(--card);
+            border-radius: 12px;
+            padding: 15px;
+            box-sizing: border-box;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .section-title {
+            font-size: 14px;
+            color: var(--muted);
+            margin: 15px 0 10px 0;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 5px;
+            font-weight: bold;
+        }
+
+        /* 탭 버튼 공통 */
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 10px;
+            background: #f8f9fa;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--muted);
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.1s;
+        }
+
+        .btn.active {
+            background: rgba(39, 174, 96, 0.1);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* 판수 조절 */
+        .han-ctrl {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8f9fa;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border);
+        }
+        .han-val { font-size: 20px; font-weight: bold; color: var(--accent); }
+        .btn-circle {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #e2e5e9;
+            color: #333;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* 특수 역 버튼 */
+        .special-btn {
+            background: #f8f9fa;
+            border: 1px dashed #b0b8c1;
+            color: #666;
+        }
+        .special-btn.active {
+            background: rgba(231, 76, 60, 0.1);
+            border-color: #e74c3c;
+            color: #e74c3c;
+        }
+
+        /* 세부 부수 리스트 */
+        .fu-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f8f9fa;
+            padding: 8px 10px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .fu-label {
+            font-size: 13px;
+            font-weight: bold;
+            width: 120px;
+        }
+
+        .num-group {
+            display: flex;
+            gap: 4px;
+            flex: 1;
+        }
+
+        .num-btn {
+            flex: 1;
+            padding: 8px 2px;
+            background: #e2e5e9;
+            color: #555;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            text-align: center;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            line-height: 1.2;
+        }
+        .num-btn small {
+            font-size: 11px;
+            font-weight: normal;
+        }
+
+        .num-btn.active {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        #fu-details {
+            transition: opacity 0.2s;
+        }
+
+        /* 결과창 */
+        .result-panel {
+            position: sticky;
+            bottom: 10px;
+            background: #ffffff;
+            border: 2px solid var(--accent);
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 20px;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        .result-fu { font-size: 16px; color: #2c3e50; margin-bottom: 5px; font-weight: bold; }
+        .result-fu span { color: var(--muted); font-size: 13px; font-weight: normal; }
+        .result-score { font-size: 28px; font-weight: bold; color: var(--accent); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 기본 상태 -->
+    <div class="btn-group">
+        <div class="btn active" id="btn-dealer-0" onclick="setVar('dealer', false)">자 (기타)</div>
+        <div class="btn" id="btn-dealer-1" onclick="setVar('dealer', true)">친 (동가)</div>
+    </div>
+    <div class="btn-group">
+        <div class="btn active" id="btn-menzen-1" onclick="setVar('menzen', true)">멘젠<br><small>(론 +10부)</small></div>
+        <div class="btn" id="btn-menzen-0" onclick="setVar('menzen', false)">울음 (후로)</div>
+    </div>
+    <div class="btn-group">
+        <div class="btn active" id="btn-tsumo-0" onclick="setVar('tsumo', false)">론 화료</div>
+        <div class="btn" id="btn-tsumo-1" onclick="setVar('tsumo', true)">쯔모 화료<br><small>(+2부)</small></div>
+    </div>
+
+    <!-- 판수 -->
+    <div class="section-title">판수 (도라 포함)</div>
+    <div class="han-ctrl">
+        <button class="btn-circle" onclick="adjHan(-1)">-</button>
+        <div class="han-val" id="han-display">1 판</div>
+        <button class="btn-circle" onclick="adjHan(1)">+</button>
+    </div>
+
+    <!-- 고정 부수 (핑후/치또이) -->
+    <div class="section-title">특수 고정 부수 (선택 시 아래 무시)</div>
+    <div class="btn-group">
+        <div class="btn special-btn" id="btn-sp-pinfu" onclick="setSpecial('pinfu')">핑후 (20/30부 고정)</div>
+        <div class="btn special-btn" id="btn-sp-chiitoi" onclick="setSpecial('chiitoi')">치또이쓰 (25부 고정)</div>
+    </div>
+
+    <div id="fu-details">
+        <div class="section-title">기본 부수 요소 (기본 20부 탑재)</div>
+        
+        <!-- 대기 -->
+        <div class="fu-row">
+            <div class="fu-label" style="color: #444;">대기 형태</div>
+            <div class="num-group">
+                <div class="num-btn active" id="wait-0" onclick="setWait(0)">양면/샤보<small>(+0)</small></div>
+                <div class="num-btn" id="wait-2" onclick="setWait(2)">단기/간/변<small>(+2)</small></div>
+            </div>
+        </div>
+
+        <!-- 머리 -->
+        <div class="fu-row">
+            <div class="fu-label" style="color: #444;">머리 패</div>
+            <div class="num-group">
+                <div class="num-btn active" id="head-0" onclick="setHead(0)">일반<small>(+0)</small></div>
+                <div class="num-btn" id="head-2" onclick="setHead(2)">역패<small>(+2)</small></div>
+                <div class="num-btn" id="head-4" onclick="setHead(4)">연풍<small>(+4)</small></div>
+            </div>
+        </div>
+
+        <div class="section-title">몸통(코츠/깡즈) 개수</div>
+        
+        <!-- 몸통 생성 헬퍼 함수로 그려질 영역 -->
+        <div id="meld-container"></div>
+
+    </div>
+
+    <!-- 결과창 -->
+    <div class="result-panel">
+        <div class="result-fu" id="res-detail">계산 대기중...</div>
+        <div class="result-score" id="res-score">0 점</div>
+    </div>
+</div>
+
+<script>
+    // 상태 변수
+    let state = {
+        dealer: false,
+        menzen: true,
+        tsumo: false,
+        han: 1,
+        special: 'none',
+        wait: 0,
+        head: 0
+    };
+
+    // 몸통 데이터
+    const meldTypes = [
+        { id: 'cj_minkou', name: '중장패 밍코', fu: 2, color: '#555' },
+        { id: 'cj_ankou', name: '중장패 안코', fu: 4, color: '#555' },
+        { id: 'cj_minkan', name: '중장패 명깡', fu: 8, color: '#555' },
+        { id: 'cj_ankan', name: '중장패 안깡', fu: 16, color: '#555' },
+        { id: 'yq_minkou', name: '요구패 밍코', fu: 4, color: '#d35400' },
+        { id: 'yq_ankou', name: '요구패 안코', fu: 8, color: '#d35400' },
+        { id: 'yq_minkan', name: '요구패 명깡', fu: 16, color: '#d35400' },
+        { id: 'yq_ankan', name: '요구패 안깡', fu: 32, color: '#d35400' }
+    ];
+
+    let meldCounts = {};
+
+    // 초기화 및 HTML 생성
+    function init() {
+        const container = document.getElementById('meld-container');
+        meldTypes.forEach(m => {
+            meldCounts[m.id] = 0;
+            
+            let html = `<div class="fu-row">
+                <div class="fu-label" style="color:${m.color}">${m.name} <small style="font-weight:normal;">(+${m.fu})</small></div>
+                <div class="num-group">`;
+            
+            for(let i=0; i<=4; i++) {
+                // 몸통 선택 버튼에 부수 직관적 표시 (1개면 +fu, 2개면 +2*fu ...)
+                let fuText = i === 0 ? "0" : `+${i * m.fu}`;
+                html += `<div class="num-btn ${i===0 ? 'active' : ''}" id="btn-${m.id}-${i}" onclick="setMeld('${m.id}', ${i})">${i}개<small>(${fuText})</small></div>`;
+            }
+            
+            html += `</div></div>`;
+            container.innerHTML += html;
+        });
+        calc();
+    }
+
+    // 기본 상태 토글
+    function setVar(key, val) {
+        state[key] = val;
+        document.getElementById(`btn-${key}-1`).classList.toggle('active', val);
+        document.getElementById(`btn-${key}-0`).classList.toggle('active', !val);
+        calc();
+    }
+
+    // 판수 조절
+    function adjHan(val) {
+        state.han = Math.max(1, Math.min(13, state.han + val));
+        document.getElementById('han-display').innerText = `${state.han} 판${state.han===13?'+ (역만)':''}`;
+        calc();
+    }
+
+    // 핑후 / 치또이 토글
+    function setSpecial(type) {
+        state.special = (state.special === type) ? 'none' : type;
+        
+        document.getElementById('btn-sp-pinfu').classList.toggle('active', state.special === 'pinfu');
+        document.getElementById('btn-sp-chiitoi').classList.toggle('active', state.special === 'chiitoi');
+        
+        // 비활성화 UI 처리
+        const fuDetails = document.getElementById('fu-details');
+        fuDetails.style.opacity = state.special === 'none' ? '1' : '0.3';
+        fuDetails.style.pointerEvents = state.special === 'none' ? 'auto' : 'none';
+        
+        calc();
+    }
+
+    // 대기/머리 선택
+    function setWait(val) {
+        state.wait = val;
+        document.getElementById('wait-0').classList.toggle('active', val === 0);
+        document.getElementById('wait-2').classList.toggle('active', val === 2);
+        calc();
+    }
+
+    function setHead(val) {
+        state.head = val;
+        [0, 2, 4].forEach(v => {
+            document.getElementById(`head-${v}`).classList.toggle('active', val === v);
+        });
+        calc();
+    }
+
+    // 몸통 개수 선택
+    function setMeld(id, count) {
+        meldCounts[id] = count;
+        for(let i=0; i<=4; i++) {
+            document.getElementById(`btn-${id}-${i}`).classList.toggle('active', i === count);
+        }
+        calc();
+    }
+
+    // 점수 및 부수 계산
+    function calc() {
+        let fu = 20; // 기본 부수
+        let tempFu = 20;
+
+        if (state.special === 'chiitoi') {
+            fu = 25;
+        } else if (state.special === 'pinfu') {
+            fu = state.tsumo ? 20 : 30;
+        } else {
+            if (state.tsumo) tempFu += 2;
+            if (!state.tsumo && state.menzen) tempFu += 10; // 멘젠 론
+
+            tempFu += state.wait;
+            tempFu += state.head;
+            
+            meldTypes.forEach(m => {
+                tempFu += m.fu * meldCounts[m.id];
+            });
+
+            fu = Math.ceil(tempFu / 10) * 10;
+            
+            // 론 화료 시 최소 부수는 30부 (오픈 론, 멘젠 론 모두 포함)
+            if (fu === 20 && !state.tsumo) fu = 30; 
+        }
+
+        // 타이틀 계산 (만관, 하네만 등)
+        let base = 0;
+        let title = "";
+
+        if (state.han >= 13) { base = 8000; title = "역만"; }
+        else if (state.han >= 11) { base = 6000; title = "삼배만"; }
+        else if (state.han >= 8) { base = 4000; title = "배만"; }
+        else if (state.han >= 6) { base = 3000; title = "하네만"; }
+        else if (state.han === 5 || (state.han === 4 && fu >= 40) || (state.han === 3 && fu >= 70)) { 
+            base = 2000; title = "만관"; 
+        } else {
+            base = fu * Math.pow(2, state.han + 2);
+            if (base > 2000) { base = 2000; title = "만관"; }
+        }
+
+        // 결과창 표시 텍스트 조립 (항상 '최종 O판 O부'가 보이도록 세팅)
+        let resDetailText = `최종 ${state.han}판 ${fu}부`;
+        
+        if (title !== "") {
+            resDetailText += ` <span>(${title})</span>`;
+        } else if (state.special === 'chiitoi') {
+            resDetailText += ` <span>(치또이 고정)</span>`;
+        } else if (state.special === 'pinfu') {
+            resDetailText += ` <span>(핑후 고정)</span>`;
+        } else {
+            resDetailText += ` <span>(올림 전 실계산: ${tempFu}부)</span>`;
+        }
+
+        document.getElementById('res-detail').innerHTML = resDetailText;
+
+        // 점수 테이블 계산
+        const ceil100 = (num) => Math.ceil(num / 100) * 100;
+        let resStr = "";
+
+        if (state.dealer) {
+            if (state.tsumo) resStr = `ALL ${ceil100(base * 2).toLocaleString()}`;
+            else resStr = `${ceil100(base * 6).toLocaleString()}`;
+        } else {
+            if (state.tsumo) resStr = `친 ${ceil100(base * 2).toLocaleString()} / 자 ${ceil100(base).toLocaleString()}`;
+            else resStr = `${ceil100(base * 4).toLocaleString()}`;
+        }
+
+        document.getElementById('res-score').innerText = resStr;
+    }
+
+    // 앱 시작
+    init();
+</script>
+
+</body>
+</html>
